@@ -1,0 +1,1 @@
+Step 1 : after creatng the app.py first , initilize the flask app 
