@@ -1,1 +1,29 @@
-Step 1 : after creatng the app.py first , initilize the flask app 
+Day 1 :  first setup of backend 
+1. login api creation
+2. JWT token based authentication 
+3. Root admin creation
+4. database creation  
+5. backend setup 
+6. frontend setup 
+
+
+
+Day 2 : then at last set up frontend
+1. first we have to create one view for AdminDashboard and one view for UserDashboard  (note: Dont create component) 
+  and one entire view for LandingPage , means in one LandingPage create two views Admin and User dashboard
+
+
+
+
+Understanding frontend folders
+1. src : whatever we code is there in src folder 
+2. 
+
+
+
+Testing 
+1. Unit Testing is must  : 10% imp 
+2. API Testing is must (use thunderclient, postman and do the testing) if the api written is correct then only proceed further 
+other wise Dont  : 60% imp
+3. 
+

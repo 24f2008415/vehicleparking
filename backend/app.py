@@ -33,7 +33,7 @@ db.init_app(app)
 # ==================================================
 
 # Frontend sends username and password using POST request
-@app.route('/admin/login', methods=['POST'])
+@app.route('/api/login', methods=['POST'])
 def login():
 
     # Read JSON data sent by frontend/Postman
@@ -43,7 +43,7 @@ def login():
     user = User.query.filter_by(username=data.get('username')).first()
 
     # Check if user exists, password is correct and role is admin
-    if user and check_password_hash(user.password, data.get('password', '')) and user.role == 'admin':
+    if user and check_password_hash(user.password, data.get('password')):
 
         # Create JWT token after successful login
         access_token = create_access_token(
@@ -64,6 +64,36 @@ def login():
         'status': 'error'
     }), 401
 
+# ==================================================
+# 5. Register API
+# ==================================================
+@app.route('/api/register', methods=['POST'])
+def register():
+    # to get the data : i have to take get_json() from request library
+    data = request.get_json() 
+    if not data:
+        return jsonify({
+            'message' : 'No input data provided',
+            'status': 'error'
+        })
+    if request.method == 'POST' and data:
+        print(data)
+        user = User.query.filter_by(username=data['username']).first()
+        if user: 
+            return jsonify({
+                'message' : 'User already exists',
+                'status': 'error' 
+            })
+
+        new_user = User(username=data['username'], email=data['email'], password=generate_password_hash(data['password']), role=data['role'])
+        db.session.add(new_user) 
+        db.session.commit()
+        return jsonify({
+            'message': 'User registered successfully', 
+            'status': 'working'
+        })
+
+    
 
 # ==================================================
 # 4. PROTECTED API
