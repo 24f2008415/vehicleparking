@@ -27,3 +27,17 @@ Testing
 other wise Dont  : 60% imp
 3. 
 
+
+
+
+
+1. if you see RouterLink  , RouterView means you are relating or it is related with index.js 
+
+
+
+Redis is used for 4 things
+1. Redis for Caching (data storage)
+
+2. Redis for triggered jobs
+3. Redis for monthly report 
+4. Redis for daily reminder

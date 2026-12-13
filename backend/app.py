@@ -2,6 +2,7 @@ from flask import Flask, jsonify, request
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import JWTManager, jwt_required, create_access_token
 from models import db, User
+from flask_cors import CORS
 
 
 # ==================================================
@@ -27,6 +28,8 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///users.db'
 # Connect SQLAlchemy with Flask app
 db.init_app(app)
 
+
+CORS(app)
 
 # ==================================================
 # 3. ADMIN LOGIN API

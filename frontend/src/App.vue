@@ -1,10 +1,11 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+// import HelloWorld from './components/AdminLogin.vue/index.js'
 </script>
 
 <template>
-  <header>
+ <div>
+   <header>
     <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
 
     <div class="wrapper">
@@ -12,12 +13,15 @@ import HelloWorld from './components/HelloWorld.vue'
 
       <nav>
         <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
+        <RouterLink to="/admin">Admin</RouterLink>
+        <RouterLink to="/user">User</RouterLink>
       </nav>
+      <!-- now as these 3 links we wrote then we have to register this links to the index.js -->
     </div>
   </header>
 
   <RouterView />
+ </div>
 </template>
 
 <style scoped>

@@ -1,16 +1,19 @@
-<template>
-<div></div>
-</template>
-
-
 <script>
-export default { 
-  
+export default {
+    name: 'LandingView', 
 }
 </script>
 
 
+<template>
+    <div>
+        <nav>
+            <RouterLink to="/">Home</RouterLink>
+            <RouterLink to="/admin">Admin</RouterLink>
+            <RouterLink to="/user">User</RouterLink>
+        </nav>
+        Hi, This is the landing page 
+    </div>
 
 
-
-whenever i have to call something i have to import it 
+</template>
