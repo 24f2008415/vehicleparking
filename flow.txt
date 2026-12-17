@@ -41,3 +41,16 @@ Redis is used for 4 things
 2. Redis for triggered jobs
 3. Redis for monthly report 
 4. Redis for daily reminder
+
+
+1. after login the user => using create_access_token that particular users token is created 
+2. then if that user wants to access any further resource i have to add to that resurce @jwt_required() this 
+will check the token and give the access
+
+
+
+1. session based authentication
+2. token based authentication
+
+
+

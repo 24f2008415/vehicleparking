@@ -1,8 +1,9 @@
 from flask import Flask, jsonify, request
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask_jwt_extended import JWTManager, jwt_required, create_access_token
-from models import db, User
+from flask_jwt_extended import JWTManager, jwt_required, create_access_token, get_jwt
+from models import db, User, ParkingLot, ParkingSpot, Reservation
 from flask_cors import CORS
+from flask_caching import Cache
 
 
 # ==================================================
@@ -30,6 +31,10 @@ db.init_app(app)
 
 
 CORS(app)
+app.config['CACHE_TYPE'] = 'RedisCache' # which cache ?
+app.config['CACHE_REDIS_URL'] = 'redis://localhost:6379/0' # there are 16 parts of redis , we are using 0th part
+
+cache = Cache(app)
 
 # ==================================================
 # 3. ADMIN LOGIN API
@@ -40,13 +45,18 @@ CORS(app)
 def login():
 
     # Read JSON data sent by frontend/Postman
-    data = request.get_json()
+    data = request.get_json(silent=True)
+    if not data:
+        return jsonify({'message': 'No input data provided', 'status': 'error'}), 400
+
+    username = data.get('username')
+    password = data.get('password', '')
 
     # Find user in database using username
-    user = User.query.filter_by(username=data.get('username')).first()
+    user = User.query.filter_by(username=username).first()
 
-    # Check if user exists, password is correct and role is admin
-    if user and check_password_hash(user.password, data.get('password')):
+    # Check if user exists, is active, and password is correct
+    if user and user.status == 'active' and check_password_hash(user.password, password):
 
         # Create JWT token after successful login
         access_token = create_access_token(
@@ -58,7 +68,9 @@ def login():
         return jsonify({
             'message': 'Login successful',
             'status': 'success',
-            'access_token': access_token
+            'access_token': access_token,
+            'role': user.role,
+            'username': user.username
         }), 200
 
     # If credentials are incorrect, send error response
@@ -72,31 +84,173 @@ def login():
 # ==================================================
 @app.route('/api/register', methods=['POST'])
 def register():
-    # to get the data : i have to take get_json() from request library
-    data = request.get_json() 
+    data = request.get_json(silent=True)
     if not data:
         return jsonify({
-            'message' : 'No input data provided',
+            'message': 'No input data provided',
             'status': 'error'
-        })
-    if request.method == 'POST' and data:
-        print(data)
-        user = User.query.filter_by(username=data['username']).first()
-        if user: 
-            return jsonify({
-                'message' : 'User already exists',
-                'status': 'error' 
-            })
+        }), 400
 
-        new_user = User(username=data['username'], email=data['email'], password=generate_password_hash(data['password']), role=data['role'])
-        db.session.add(new_user) 
-        db.session.commit()
+    username = data.get('username')
+    email = data.get('email')
+    password = data.get('password')
+
+    if not username or not email or not password:
         return jsonify({
-            'message': 'User registered successfully', 
-            'status': 'working'
+            'message': 'username, email, and password are required',
+            'status': 'error'
+        }), 400
+
+    if User.query.filter_by(username=username).first() or User.query.filter_by(email=email).first():
+        return jsonify({
+            'message': 'User already exists',
+            'status': 'error'
+        }), 409
+
+    new_user = User(
+        username=username,
+        email=email,
+        password=generate_password_hash(password),
+        role='user'
+    )
+    db.session.add(new_user)
+    db.session.commit()
+    return jsonify({
+        'message': 'User registered successfully',
+        'status': 'success'
+    }), 201
+
+# ==================================================
+#  CREATE parking lot for admin
+# ==================================================
+@app.route('/api/create_parking_lot', methods=['POST'])
+@jwt_required()
+def create_parking_lot():
+
+    role = get_jwt().get('role')
+
+    if role != 'admin':
+        return jsonify({
+            'message': 'Not Authorized',
+            'status': 403
+        }), 403
+
+    parking_lot_data = request.get_json()
+
+    if parking_lot_data:
+        new_parking_lot = ParkingLot(
+            name=parking_lot_data['name'],
+            city=parking_lot_data['city'],
+            location=parking_lot_data['location'],
+            total_spots=parking_lot_data['total_spots'],
+            price=parking_lot_data['price']
+        )
+
+        db.session.add(new_parking_lot)
+        db.session.commit()
+
+        for i in range(parking_lot_data['total_spots']):
+            new_parking_spot = ParkingSpot(lot_id = new_parking_lot.id) 
+            db.session.add(new_parking_spot)
+        db.session.commit()
+        
+
+        return jsonify({
+            'message': 'Parking lot created successfully',
+            'status': 201
+        }), 201
+
+ 
+# ==================================================
+#  Update parking lot for admin
+# ==================================================
+
+@app.route('/api/update_parking_lot/<int:lot_id>', methods=['PUT'])
+@jwt_required()
+def update_parking_lot(lot_id):
+
+    role = get_jwt().get('role')
+
+    if role != 'admin':
+        return jsonify({
+            'message': 'Not Authorized',
+            'status': 'error'
+        }), 403
+
+    parking_lot = ParkingLot.query.get_or_404(lot_id)
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({
+            'message': 'No data provided',
+            'status': 'error'
+        }), 400
+
+    # Calculate additional spots BEFORE updating
+    old_total_spots = parking_lot.total_spots
+    new_total_spots = data.get('total_spots', old_total_spots)
+
+    new_spots_count = max(0, new_total_spots - old_total_spots)
+
+    # Update parking lot details
+    parking_lot.name = data.get('name', parking_lot.name)
+    parking_lot.city = data.get('city', parking_lot.city)
+    parking_lot.location = data.get('location', parking_lot.location)
+    parking_lot.total_spots = new_total_spots
+    parking_lot.price = data.get('price', parking_lot.price)
+
+    # Create additional parking spots
+    for i in range(new_spots_count):
+        new_parking_spot = ParkingSpot(lot_id=parking_lot.id)
+        db.session.add(new_parking_spot)
+
+    db.session.commit()
+
+    return jsonify({
+        'message': 'Parking lot updated successfully',
+        'status': 'success'
+    }), 200
+
+
+# ==================================================
+# Read parking lots for admin
+# ==================================================
+
+@app.route('/api/admin/parking_lots', methods=['GET'])
+@jwt_required()
+@cache.cached(timeout=10)
+def get_parking_lots():
+
+    role = get_jwt().get('role')
+
+    if role != "admin":
+        return jsonify({
+            'message': 'Not Authorized',
+            'status': 'error'
+        }), 403
+
+    # parking_lots = ParkingLot.query.filter_by(is_deleted=False).all()
+    parking_lots = ParkingLot.query.all()
+
+    parking_lots_data = []
+
+    for lot in parking_lots:
+        parking_lots_data.append({
+            'id': lot.id,
+            'name': lot.name,
+            'city': lot.city,
+            'location': lot.location,
+            'total_spots': lot.total_spots,
+            'price': lot.price, 
+            "is_deleted": lot.is_deleted
         })
 
-    
+    return jsonify({
+        'parking_lots': parking_lots_data,
+        'status': 'success'
+    }), 200
+
 
 # ==================================================
 # 4. PROTECTED API
@@ -105,16 +259,25 @@ def register():
 # JWT token is required to access this API
 @app.route('/api/data', methods=['GET'])
 @jwt_required()
-def get_data():
+def get_user_data():
+    role = get_jwt().get('role') 
+    if role != 'admin':
+        return jsonify({
+            'message': 'Not Authorized', 
+            'status': 'error'
+        }), 401
+    user_data = User.query.all() 
+    data = [] 
+    for user in user_data:
+        data.append({
+            'id': user.id, 
+            'username': user.username, 
+            'email': user.email, 
+            'role': user.role, 
+            'status': user.status
+        })
 
-    # This code executes only after token validation succeeds
-    data = {
-        'message': 'Hello world',
-        'status': 'success'
-    }
-
-    # Return data to frontend as JSON
-    return jsonify(data)
+        return jsonify(data), 200
 
 
 # ==================================================

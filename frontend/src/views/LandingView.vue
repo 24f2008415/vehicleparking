@@ -1,19 +1,11 @@
+<template>
+  <div>
+    <h1>Vehicle Parking App</h1>
+  </div>
+</template>
+
 <script>
 export default {
-    name: 'LandingView', 
+  name: 'LandingView',
 }
 </script>
-
-
-<template>
-    <div>
-        <nav>
-            <RouterLink to="/">Home</RouterLink>
-            <RouterLink to="/admin">Admin</RouterLink>
-            <RouterLink to="/user">User</RouterLink>
-        </nav>
-        Hi, This is the landing page 
-    </div>
-
-
-</template>

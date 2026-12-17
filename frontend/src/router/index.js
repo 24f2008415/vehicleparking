@@ -1,7 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LandingView from '../views/LandingView.vue'
-import UserView from '../views/UserView.vue'
-import AdminView from '../views/AdminView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,13 +12,12 @@ const router = createRouter({
     {
       path: '/admin',
       name: 'admin',
-      component: AdminView
+      component: () => import('../views/AdminView.vue'),
     },
-
-     {
+    {
       path: '/user',
       name: 'user',
-      component: AdminView
+      component: () => import('../views/UserView.vue'),
     },
   ],
 })

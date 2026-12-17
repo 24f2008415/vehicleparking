@@ -7,7 +7,7 @@ class User(db.Model):
     username = db.Column(db.String(50), nullable=False)
     email = db.Column(db.String(120), nullable=False) 
     password = db.Column(db.String(120), nullable=False) 
-    role = db.Column(db.String(20), nullable=False, default='User')
+    role = db.Column(db.String(20), nullable=False, default='user')
     status = db.Column(db.String(20), nullable=False, default='active')
 
 
@@ -46,7 +46,7 @@ class Reservation(db.Model):
     start_time = db.Column(db.DateTime, nullable=False) 
     end_time = db.Column(db.DateTime, nullable=False) 
     cost = db.Column(db.Float, nullable=False) 
-    vehicle_number = db.Column(db.Integer, nullable=False) 
+    vehicle_number = db.Column(db.String(20), nullable=False) 
     status = db.Column(db.String(20), nullable=False, default='active') # active, completed, cancelled
 
     
