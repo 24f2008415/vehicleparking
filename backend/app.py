@@ -1,6 +1,6 @@
 from flask import Flask, jsonify, request
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask_jwt_extended import JWTManager, jwt_required, create_access_token, get_jwt
+from flask_jwt_extended import JWTManager, jwt_required, create_access_token, get_jwt, get_jwt_identity
 from models import db, User, ParkingLot, ParkingSpot, Reservation
 from flask_cors import CORS
 from flask_caching import Cache
@@ -250,6 +250,94 @@ def get_parking_lots():
         'parking_lots': parking_lots_data,
         'status': 'success'
     }), 200
+
+
+from datetime import datetime
+
+@app.route('/api/user_reservation', methods=['POST'])
+@jwt_required()
+def create_reservation():
+
+    user_id = get_jwt_identity()
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({
+            'message': 'No data provided',
+            'status': 'error'
+        }), 400
+
+    parkinglot_id = data.get('parkinglot_id')
+    vehicle_number = data.get('vehicle_number')
+    start_time_str = data.get('start_time')
+    end_time_str = data.get('end_time')
+
+    try:
+        start_time = datetime.strptime(
+            start_time_str, '%Y-%m-%dT%H:%M'
+        )
+
+        end_time = datetime.strptime(
+            end_time_str, '%Y-%m-%dT%H:%M'
+        )
+    except (ValueError, TypeError):
+        return jsonify({
+            'message': 'Invalid date format',
+            'status': 'error'
+        }), 400
+
+    if end_time <= start_time:
+        return jsonify({
+            'message': 'Invalid reservation time',
+            'status': 'error'
+        }), 400
+
+    parking_lot = ParkingLot.query.get(parkinglot_id)
+
+    if not parking_lot:
+        return jsonify({
+            'message': 'Parking lot not found',
+            'status': 'error'
+        }), 404
+
+    cost = parking_lot.price * (
+        (end_time - start_time).total_seconds() / 3600
+    )
+
+    spot = ParkingSpot.query.filter_by(
+        lot_id=parkinglot_id,
+        status='available'
+    ).first()
+
+    if not spot:
+        return jsonify({
+            'message': 'No available parking spots',
+            'status': 'error'
+        }), 404
+
+    reservation = Reservation(
+        spot_id=spot.id,
+        user_id=user_id,
+        start_time=start_time,
+        end_time=end_time,
+        cost=cost,
+        vehicle_number=vehicle_number
+    )
+
+    spot.status = 'reserved'
+
+    db.session.add(reservation)
+    db.session.commit()
+
+    return jsonify({
+        'message': 'Reservation Created Successfully',
+        'status': 'success',
+        'reservation_id': reservation.id,
+        'cost': cost
+    }), 201
+
+
 
 
 # ==================================================

@@ -54,3 +54,10 @@ will check the token and give the access
 
 
 
+
+
+1. daily reminder
+2. sending monthly report
+3. triggering a job 
+
+
